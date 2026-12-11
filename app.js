@@ -191,3 +191,132 @@ if (provisionalBlocks.length) {
 
 renderEvents();
 setupPresentationMode();
+
+// CAIS-STEP-INSIDE-01 · portal entrance, scene panels and gallery
+(function setupStepInside() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const portal = document.querySelector('[data-portal]');
+  if (portal) {
+    const openedKey = 'cais-portal-opened';
+    let opened = false;
+    try { opened = sessionStorage.getItem(openedKey) === '1'; } catch (error) { opened = false; }
+    if (!opened && !reduced.matches) {
+      portal.setAttribute('data-opening', '');
+      window.setTimeout(() => portal.removeAttribute('data-opening'), 700);
+      try { sessionStorage.setItem(openedKey, '1'); } catch (error) { /* session storage unavailable */ }
+    }
+    const photo = portal.querySelector('.portal-photo');
+    if (photo) {
+      photo.addEventListener('error', () => portal.classList.add('is-photo-failed'));
+      if (photo.complete && photo.naturalWidth === 0) portal.classList.add('is-photo-failed');
+    }
+  }
+
+  // Enter a scene from the dock: the scene heading receives focus once.
+  document.querySelectorAll('.dock-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      try { sessionStorage.setItem('cais-enter-scene', '1'); } catch (error) { /* ignore */ }
+    });
+  });
+  const sceneHeading = document.querySelector('.scene-copy #scene-title');
+  if (sceneHeading && document.body.dataset.page === 'tour') {
+    let entered = false;
+    try {
+      entered = sessionStorage.getItem('cais-enter-scene') === '1';
+      if (entered) sessionStorage.removeItem('cais-enter-scene');
+    } catch (error) { entered = false; }
+    if (entered) sceneHeading.focus({ preventScroll: true });
+  }
+
+  const panels = Array.from(document.querySelectorAll('.create-panel'));
+  let activePanel = null;
+  let opener = null;
+
+  function setExpanded(panelId, value) {
+    document.querySelectorAll('[data-panel-trigger="' + panelId + '"]').forEach((button) => {
+      button.setAttribute('aria-expanded', String(value));
+    });
+  }
+
+  function openPanel(panel, trigger) {
+    if (!panel) return;
+    if (activePanel && activePanel !== panel) closePanel(false);
+    panel.hidden = false;
+    panel.dataset.open = 'true';
+    setExpanded(panel.id, true);
+    activePanel = panel;
+    opener = trigger || null;
+    const heading = panel.querySelector('h2');
+    const narrow = window.matchMedia('(max-width: 800px)');
+    if (heading) {
+      try { heading.focus({ preventScroll: narrow.matches }); } catch (error) { heading.focus(); }
+    }
+    if (narrow.matches) {
+      // The mobile panel sits below the scene photo, so bring it to the top of
+      // the viewport beneath the sticky header; the fixed visit bar stays clear
+      // because the panel is tall and the page can scroll further.
+      const header = document.querySelector('.site-header');
+      const offset = (header ? header.getBoundingClientRect().height : 0) + 12;
+      const top = panel.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    }
+  }
+
+  function closePanel(restoreFocus) {
+    if (!activePanel) return;
+    const panel = activePanel;
+    panel.hidden = true;
+    delete panel.dataset.open;
+    setExpanded(panel.id, false);
+    activePanel = null;
+    if (restoreFocus !== false && opener && document.contains(opener)) {
+      opener.focus({ preventScroll: true });
+    }
+    opener = null;
+  }
+
+  panels.forEach((panel) => {
+    panel.querySelectorAll('[data-panel-close]').forEach((button) => {
+      button.addEventListener('click', () => closePanel(true));
+    });
+    panel.addEventListener('click', (event) => {
+      if (event.target === panel) closePanel(true);
+    });
+  });
+
+  document.querySelectorAll('[data-panel-trigger]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const panel = document.getElementById(button.getAttribute('aria-controls'));
+      if (!panel) return;
+      if (!panel.hidden) { closePanel(true); return; }
+      openPanel(panel, button);
+    });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && activePanel) {
+      event.preventDefault();
+      closePanel(true);
+    }
+  });
+
+  const gallery = document.querySelector('[data-gallery]');
+  if (gallery) {
+    const images = [
+      { src: '../assets/outdoor-friends.jpg', alt: 'Two CAIS children walking hand in hand outdoors', caption: 'Movement and friendship outdoors. Caption pending school verification.' },
+      { src: '../assets/children-outdoors.jpg', alt: 'CAIS children playing together in the school garden', caption: 'Playground and garden time. Caption pending school verification.' },
+      { src: '../assets/sea-learning.jpg', alt: 'CAIS children learning outdoors near the coast in Phuket', caption: 'Learning beyond the classroom. Caption pending school verification.' },
+    ];
+    let index = 0;
+    const image = gallery.querySelector('[data-gallery-image]');
+    const caption = gallery.querySelector('[data-gallery-caption]');
+    const render = () => {
+      const item = images[index];
+      image.src = item.src;
+      image.alt = item.alt;
+      if (caption) caption.textContent = item.caption;
+    };
+    gallery.querySelector('[data-gallery-prev]')?.addEventListener('click', () => { index = (index - 1 + images.length) % images.length; render(); });
+    gallery.querySelector('[data-gallery-next]')?.addEventListener('click', () => { index = (index + 1) % images.length; render(); });
+  }
+}());

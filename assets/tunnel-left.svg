@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 640" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="portal-depth" x2="1" y2="0.85" gradientUnits="objectBoundingBox">
+      <stop stop-color="#F3FBFF"/>
+      <stop offset=".55" stop-color="#CDE7F3"/>
+      <stop offset="1" stop-color="#9BC8DF"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#portal-depth)" d="M0 0H240C151 111 66 243 58 374C50 486 81 572 114 640H0Z"/>
+  <path fill="#EDF7FD" fill-opacity=".68" d="M0 0H207C124 111 48 250 39 375C31 486 59 574 87 640H0Z"/>
+  <path fill="#95BED3" fill-opacity=".55" d="M0 0H65C27 99 8 184 0 251Z"/>
+  <path fill="none" stroke="#FFF" stroke-opacity=".76" stroke-width="2" vector-effect="non-scaling-stroke" d="M207 0C124 111 48 250 39 375C31 486 59 574 87 640"/>
+</svg>
