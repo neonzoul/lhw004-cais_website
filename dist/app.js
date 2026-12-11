@@ -58,70 +58,118 @@ const notes = {
   },
 };
 
-const eventItems = [
+const noticeItems = [
   {
-    type: 'Past event · content model',
+    kind: 'Event',
     title: 'Open House #3 · Beachside Edition',
-    date: '18 July 2026',
-    time: '10:00 AM–12:00 PM',
-    location: 'Dusit Thani Laguna Phuket · Bang Tao Beach',
-    summary: 'A beachside open house with a mini art exhibition, an exclusive offer and a lucky draw for one scholarship award.',
-    highlight: 'Special highlight · Mini Art Exhibition',
-    action: 'See how event registration works',
+    meta: '18 July 2026 · Dusit Thani Laguna Phuket',
+    summary: 'Past event: a mini art exhibition, an exclusive offer and a lucky draw for one scholarship award.',
     href: 'contact/',
-    status: 'Past-event reference · replace with the next approved event',
+    action: 'See how registration worked',
     image: 'assets/open-house-3-event.png',
     alt: 'CAIS Open House number 3 Beachside Edition poster from 18 July 2026',
+    status: 'Past-event reference · next approved event to be added',
   },
   {
-    type: 'School-life story · publish date to confirm',
+    kind: 'Activity',
+    title: 'Little hands, big discoveries',
+    meta: 'Nature art · date to confirm',
+    summary: 'Leaves, paper and glue turn a classroom table into a making studio.',
+    href: 'classroom/',
+    action: 'Step inside the classroom',
+    image: 'assets/create-nature.jpg',
+    alt: 'Children pressing leaves onto paper with an educator at a round wooden table',
+    status: 'Prototype activity · approved caption pending',
+  },
+  {
+    kind: 'School story',
     title: 'Learning grows through shared experience',
-    date: 'Publish date to confirm',
-    time: 'One real moment',
-    location: 'CAIS learning community',
-    summary: 'A short story can show what children noticed, made or learned—turning an activity update into useful evidence of the school approach.',
-    highlight: 'One activity · one learning purpose',
-    action: 'Explore school life',
+    meta: 'Publish date to confirm',
+    summary: 'A child-sized role-play kitchen set out with pans, plates and utensils, ready for cooking, serving and storytelling.',
     href: 'school-life/',
-    status: 'Prototype content · replace with an approved school story',
+    action: 'Explore school life',
     image: 'assets/classroom-roleplay.jpg',
-    alt: 'CAIS children taking part in a classroom role-play activity',
+    alt: 'Child-sized wooden play kitchen with hob, sink and utensils in a CAIS classroom',
+    status: 'Prototype content · replace with an approved story',
   },
   {
-    type: 'Family announcement · content to confirm',
-    title: 'The update families need next',
-    date: 'Publish and expiry dates required',
-    time: 'Time, if relevant',
-    location: 'Location or online',
-    summary: 'Reserve this position for a timely notice, calendar highlight or invitation. The production CMS should make updates simple for the school team.',
-    highlight: 'Current information · clear next step',
-    action: 'Ask the school',
+    kind: 'Promotion',
+    title: 'Promotions and offers',
+    meta: 'Approved offer to be added',
+    summary: 'This slot is reserved for a current school promotion. No offer is shown until the school approves the wording, dates and conditions.',
     href: 'contact/',
-    status: 'Prototype content · replace with the latest approved notice',
-    image: 'assets/nature-collage.jpg',
-    alt: 'CAIS children creating with natural materials',
+    action: 'Ask the school',
+    image: null,
+    alt: '',
+    status: 'Slot open · no promotion published yet',
   },
 ];
 
-let eventIndex = 0;
+let noticePage = 0;
 
-function renderEvents() {
-  const stage = document.querySelector('.event-stage');
-  const dots = document.querySelector('.event-dots');
-  if (!stage || !dots) return;
-  const item = eventItems[eventIndex];
-  stage.innerHTML = `<article class="event-card"><div class="event-image"><img src="${item.image}" alt="${item.alt}"></div><div class="event-copy"><small>${item.type}</small><h3>${item.title}</h3><dl class="event-details"><div><dt>Date</dt><dd>${item.date}</dd></div><div><dt>Time</dt><dd>${item.time}</dd></div><div><dt>Location</dt><dd>${item.location}</dd></div></dl><p>${item.summary}</p><p class="event-highlight">${item.highlight}</p><a class="event-action" href="${item.href}">${item.action} <span aria-hidden="true">→</span></a><span class="content-status">${item.status}</span></div></article>`;
-  dots.innerHTML = eventItems.map((event, index) => `<button class="event-dot" type="button" data-event-index="${index}" aria-label="Show ${event.title}" aria-pressed="${index === eventIndex}"></button>`).join('');
-  dots.querySelectorAll('[data-event-index]').forEach((button) => button.addEventListener('click', () => {
-    eventIndex = Number(button.dataset.eventIndex);
-    renderEvents();
-  }));
+function noticePerView() {
+  if (window.matchMedia('(max-width: 620px)').matches) return 1;
+  if (window.matchMedia('(max-width: 1000px)').matches) return 2;
+  return 3;
 }
 
-function changeEvent(offset) {
-  eventIndex = (eventIndex + offset + eventItems.length) % eventItems.length;
-  renderEvents();
+function noticePageCount() {
+  return Math.max(1, noticeItems.length - noticePerView() + 1);
 }
+
+function renderNoticeBoard() {
+  const track = document.querySelector('[data-notice-track]');
+  const dots = document.querySelector('[data-notice-dots]');
+  if (!track || !dots) return;
+  track.innerHTML = noticeItems.map((item) => {
+    const media = item.image
+      ? '<img src="' + item.image + '" alt="' + item.alt + '" loading="lazy">'
+      : '<div class="notice-noposter" aria-hidden="true"><span>+</span><b>Promotion slot</b></div>';
+    const link = item.href ? '<a class="notice-link" href="' + item.href + '">' + item.action + ' <span aria-hidden="true">→</span></a>' : '';
+    return '<li class="notice-card' + (item.image ? '' : ' notice-card--promo') + (item.kind === 'Event' ? ' notice-card--poster' : '') + '">' + media +
+      '<div class="notice-body"><span class="notice-kind">' + item.kind + '</span><h3>' + item.title + '</h3>' +
+      '<p class="notice-meta">' + item.meta + '</p><p class="notice-summary">' + item.summary + '</p>' + link +
+      '<span class="notice-status">' + item.status + '</span></div></li>';
+  }).join('');
+  updateNoticeBoard();
+}
+
+function updateNoticeBoard() {
+  const track = document.querySelector('[data-notice-track]');
+  const dots = document.querySelector('[data-notice-dots]');
+  if (!track) return;
+  const cards = Array.from(track.children);
+  if (!cards.length) return;
+  const per = noticePerView();
+  const maxPage = Math.max(0, cards.length - per);
+  noticePage = Math.min(Math.max(noticePage, 0), maxPage);
+  cards.forEach((card, index) => {
+    card.inert = index < noticePage || index >= noticePage + per;
+  });
+  if (dots && dots.children.length !== noticePageCount()) {
+    dots.innerHTML = Array.from({ length: noticePageCount() }, (_, index) =>
+      '<button class="notice-dot" type="button" data-notice-page="' + index + '" aria-label="Show notices from item ' + (index + 1) + '" aria-pressed="' + (index === noticePage) + '"></button>'
+    ).join('');
+    dots.querySelectorAll('[data-notice-page]').forEach((button) => button.addEventListener('click', () => {
+      noticePage = Number(button.dataset.noticePage);
+      updateNoticeBoard();
+    }));
+  }
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 20;
+  const step = cards[0].getBoundingClientRect().width + gap;
+  track.style.transform = 'translateX(' + (-noticePage * step) + 'px)';
+  if (dots) {
+    dots.querySelectorAll('[data-notice-page]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.noticePage) === noticePage));
+    });
+  }
+}
+
+function changeNotice(offset) {
+  noticePage = (noticePage + offset + noticePageCount()) % noticePageCount();
+  updateNoticeBoard();
+}
+
 
 function setupPresentationMode() {
   const params = new URLSearchParams(window.location.search);
@@ -174,8 +222,9 @@ document.querySelectorAll('.enquiry-form').forEach((form) => form.addEventListen
   result.focus();
 }));
 
-document.querySelector('[data-event-prev]')?.addEventListener('click', () => changeEvent(-1));
-document.querySelector('[data-event-next]')?.addEventListener('click', () => changeEvent(1));
+document.querySelector('[data-event-prev]')?.addEventListener('click', () => changeNotice(-1));
+document.querySelector('[data-event-next]')?.addEventListener('click', () => changeNotice(1));
+window.addEventListener('resize', updateNoticeBoard);
 
 
 // Provisional note: keep the pending list open on wide screens, collapsed on phones.
@@ -189,7 +238,7 @@ if (provisionalBlocks.length) {
   provisionalQuery.addEventListener('change', syncProvisional);
 }
 
-renderEvents();
+renderNoticeBoard();
 setupPresentationMode();
 
 // CAIS-STEP-INSIDE-01 · portal entrance, scene panels and gallery
