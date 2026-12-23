@@ -1,60 +1,35 @@
-/*
- * Keyed gallery data for CAIS R4 review pages.
- * Order is intentional: the three homepage triggers resolve to items 5, 2 and 3
- * in this initial order. The gallery resolves cards by key, not by array index.
- */
+// CAIS albums, resolved by photo key.
 (function () {
   'use strict';
 
-  var items = [
-    {
-      key: 'outdoor_friends',
-      title: 'Belonging · friendship outdoors',
-      src: '/lhw004-cais_website/static/assets/outdoor-friends.jpg',
-      alt: 'Two CAIS children walking hand in hand outdoors',
-      description: 'Belonging — friendships and shared exploration help children feel part of the group.'
-    },
-    {
-      key: 'nature_collage',
-      title: 'Nature becomes material for thinking.',
-      src: '/lhw004-cais_website/static/assets/nature-collage.jpg',
-      alt: 'Children creating artwork with leaves',
-      description: 'Observation moves into language, design and creative choices.'
-    },
-    {
-      key: 'mindfulness_circle',
-      title: 'Mindful moments support attention.',
-      src: '/lhw004-cais_website/static/assets/mindfulness-circle.jpg',
-      alt: 'CAIS children sitting together during a calm group moment',
-      description: 'Children practise noticing themselves and listening to others.'
-    },
+  var items = [{"key": "life0", "title": "Two pictures, two ideas", "description": "Classmates compare their work at the board.", "alt": "Classmates compare their work at the board.", "src": "/lhw004-cais_website/static/assets/edit/cooperate.webp"}, {"key": "life1", "title": "At the water’s edge", "description": "Children and adults explore the shoreline together.", "alt": "Children and adults explore the shoreline together.", "src": "/lhw004-cais_website/static/assets/sea-learning.jpg"}, {"key": "life2", "title": "Wai Kru", "description": "A child offers flowers to a teacher.", "alt": "A child offers flowers to a teacher.", "src": "/lhw004-cais_website/static/assets/edit/respect.webp"}, {"key": "life3", "title": "Following a line", "description": "A pupil works carefully on a drawing.", "alt": "A pupil works carefully on a drawing.", "src": "/lhw004-cais_website/static/assets/edit/focus.webp"}, {"key": "life4", "title": "On stage", "description": "Children hold up stars in a Christmas performance.", "alt": "Children hold up stars in a Christmas performance.", "src": "/lhw004-cais_website/static/assets/edit/stage.webp"}, {"key": "life5", "title": "Setting krathongs afloat", "description": "Children watch their creations float on water.", "alt": "Children watch their creations float on water.", "src": "/lhw004-cais_website/static/assets/edit/floating.webp"}, {"key": "life6", "title": "Learning Thai", "description": "A teacher and children look at a word on the classroom screen.", "alt": "A teacher and children look at a word on the classroom screen.", "src": "/lhw004-cais_website/static/assets/edit/language.webp"}, {"key": "life7", "title": "Making a krathong", "description": "Small hands shape leaves around a flower.", "alt": "Small hands shape leaves around a flower.", "src": "/lhw004-cais_website/static/assets/edit/folding.webp"}, {"key": "life8", "title": "Side by side", "description": "Two friends walk hand in hand across the grounds.", "alt": "Two friends walk hand in hand across the grounds.", "src": "/lhw004-cais_website/static/assets/outdoor-friends.jpg"}, {"key": "life9", "title": "Look what I made", "description": "A pupil holds up a colourful paper basket.", "alt": "A pupil holds up a colourful paper basket.", "src": "/lhw004-cais_website/static/assets/edit/share.webp"}, {"key": "life10", "title": "A helping hand", "description": "A family works together during the Loy Krathong workshop.", "alt": "A family works together during the Loy Krathong workshop.", "src": "/lhw004-cais_website/static/assets/edit/community.webp"}, {"key": "life11", "title": "Festival day", "description": "A child carries a krathong across the lawn.", "alt": "A child carries a krathong across the lawn.", "src": "/lhw004-cais_website/static/assets/edit/portrait.webp"}].concat([
     {
       key: 'classroom_roleplay',
-      title: 'Imagination · role play',
+      title: 'The play kitchen',
       src: '/lhw004-cais_website/static/assets/classroom-roleplay.jpg',
       alt: 'Child-sized wooden role-play kitchen',
-      description: 'Role play — a child-sized kitchen invites language, sequencing, collaboration and imaginative problem-solving.'
+      description: 'Taking orders and preparing pretend meals give children a chance to practise new words.'
     },
     {
       key: 'smile_learning',
-      title: 'Confidence grows through participation.',
+      title: 'Ready to join in',
       src: '/lhw004-cais_website/static/assets/smile-learning.jpg',
       alt: 'A smiling CAIS child taking part in a classroom activity',
-      description: 'A child feels ready to contribute when the environment feels safe.'
+      description: 'A smile from across the classroom.'
     },
     {
       key: 'parent_community',
-      title: 'Community · families together',
+      title: 'Families at CAIS',
       src: '/lhw004-cais_website/static/assets/parent-community.jpg',
       alt: 'CAIS families and school community gathered together',
-      description: 'Community — school and family relationships create continuity around each child.'
+      description: 'Parents and staff come together at a school gathering.'
     },
     {
       key: 'welcome_team',
-      title: 'Care · a welcoming environment',
+      title: 'A morning welcome',
       src: '/lhw004-cais_website/static/assets/welcome-team.jpg',
       alt: 'CAIS team members welcoming families at the entrance',
-      description: 'Welcome — people and environment shape a family’s first impression of care and readiness.'
+      description: 'Meet the team at the school entrance.'
     },
     {
       key: 'classroom_table',
@@ -65,10 +40,10 @@
     },
     {
       key: 'campus_garden',
-      title: 'Garden',
+      title: 'The playhouse',
       src: '/lhw004-cais_website/static/assets/campus-garden.jpg',
       alt: 'A garden lawn and wooden playhouse at CAIS',
-      description: 'A lawn, trees and a wooden playhouse.'
+      description: 'A wooden hideaway beside the swings.'
     },
     {
       key: 'hero_playground',
@@ -77,7 +52,7 @@
       alt: 'Wooden play structures and swings on the CAIS school lawn',
       description: 'Climbing frames, swings and log beams.'
     }
-  ].map(function (item) {
+  ]).map(function (item) {
     return Object.freeze(item);
   });
 

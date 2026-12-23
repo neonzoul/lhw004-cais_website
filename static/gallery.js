@@ -18,7 +18,7 @@
   'use strict';
 
   var instanceCounter = 0;
-  var FALLBACK_TITLE = 'Artwork unavailable';
+  var FALLBACK_TITLE = 'Photo unavailable';
   var FALLBACK_DESCRIPTION = 'This gallery item is not available right now.';
 
   function normalizeItems(items) {
@@ -44,7 +44,7 @@
     return -1;
   }
 
-  function createLightbox(uid) {
+  function createLightbox(uid, root) {
     var wrap = document.createElement('div');
     wrap.className = 'gallery-lightbox';
     wrap.setAttribute('data-gallery-lightbox', '');
@@ -65,20 +65,20 @@
       '    <img class="gallery-lightbox__image" data-lightbox-image alt="" width="800" height="500" decoding="async">',
       '    <div class="gallery-lightbox__fallback" data-lightbox-fallback role="img" hidden>',
       '      <span class="gallery-lightbox__fallback-mark" aria-hidden="true">!</span>',
-      '      <span class="gallery-lightbox__fallback-title" data-lightbox-fallback-title>Artwork unavailable</span>',
+      '      <span class="gallery-lightbox__fallback-title" data-lightbox-fallback-title>Photo unavailable</span>',
       '      <span class="gallery-lightbox__fallback-alt" data-lightbox-fallback-alt></span>',
       '    </div>',
       '  </figure>',
       '  <div class="gallery-lightbox__details">',
-      '    <p class="gallery-lightbox__eyebrow">School life gallery</p>',
+      '    <p class="gallery-lightbox__eyebrow">'+ (root.classList.contains('proof-gallery') ? 'Around campus' : 'School life') +'</p>',
       '    <h2 class="gallery-lightbox__title" id="cais-lightbox-title-' + uid + '" data-lightbox-title></h2>',
       '    <p class="gallery-lightbox__desc" id="cais-lightbox-desc-' + uid + '" data-lightbox-description></p>',
       '    <div class="gallery-lightbox__nav" role="group" aria-label="Gallery navigation">',
-      '      <button class="lightbox-nav-button" type="button" data-lightbox-prev aria-label="Previous artwork">',
-      '        <span aria-hidden="true">&#8592;</span><span>Previous</span>',
+      '      <button class="lightbox-nav-button" type="button" data-lightbox-prev aria-label="Previous photo">',
+      '        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
       '      </button>',
-      '      <button class="lightbox-nav-button" type="button" data-lightbox-next aria-label="Next artwork">',
-      '        <span>Next</span><span aria-hidden="true">&#8594;</span>',
+      '      <button class="lightbox-nav-button" type="button" data-lightbox-next aria-label="Next photo">',
+      '        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
       '      </button>',
       '    </div>',
       '  </div>',
@@ -100,7 +100,7 @@
 
     instanceCounter += 1;
     var uid = String(instanceCounter);
-    var lightbox = createLightbox(uid);
+    var lightbox = createLightbox(uid, root);
     document.body.appendChild(lightbox);
 
     var panel = lightbox.querySelector('[data-lightbox-panel]');
@@ -114,6 +114,9 @@
     var counter = lightbox.querySelector('[data-lightbox-counter]');
     var title = lightbox.querySelector('[data-lightbox-title]');
     var description = lightbox.querySelector('[data-lightbox-description]');
+
+    // Put the controls within thumb reach, independent of caption length.
+    figure.after(panel.querySelector('.gallery-lightbox__nav'));
 
     var isOpen = false;
     var currentIndex = -1;
@@ -150,7 +153,7 @@
       var safeAlt = altText && altText.trim() ? altText.trim() : 'No alternative text was provided.';
       image.hidden = true;
       fallback.hidden = false;
-      fallback.setAttribute('aria-label', 'Artwork unavailable. ' + safeAlt);
+      fallback.setAttribute('aria-label', 'Photo unavailable. ' + safeAlt);
       fallbackAlt.textContent = safeAlt;
       figure.setAttribute('data-image-state', 'fallback');
     }
@@ -171,7 +174,7 @@
 
       var token = (imageToken += 1);
       counter.textContent = (currentIndex + 1) + ' / ' + count;
-      title.textContent = item.title || 'Untitled artwork';
+      title.textContent = item.title || 'Untitled photo';
       description.textContent = item.description || '';
       image.alt = item.alt || '';
 
@@ -208,13 +211,26 @@
       image.src = source;
     }
 
+    var swipeStart;
+    figure.addEventListener('touchstart', function (event) {
+      swipeStart = event.touches.length === 1 ? event.touches[0] : null;
+    }, {passive: true});
+    figure.addEventListener('touchcancel', function () { swipeStart = null; });
+    figure.addEventListener('touchend', function (event) {
+      if (!swipeStart || !event.changedTouches.length) return;
+      var dx = event.changedTouches[0].clientX - swipeStart.clientX;
+      var dy = event.changedTouches[0].clientY - swipeStart.clientY;
+      swipeStart = null;
+      if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+    }, {passive: true});
+
     function step(delta) {
       if (!items.length) return;
       showItem(currentIndex + delta);
     }
 
     function getFocusable() {
-      return [closeButton, prevButton, nextButton].filter(function (element) {
+      return [prevButton, nextButton, closeButton].filter(function (element) {
         return !element.disabled && !element.hidden && element.getClientRects().length > 0;
       });
     }
@@ -230,7 +246,7 @@
       var last = focusable[focusable.length - 1];
       var active = document.activeElement;
 
-      if (!panel.contains(active)) {
+      if (active===panel || !panel.contains(active)) {
         event.preventDefault();
         first.focus();
       } else if (event.shiftKey && active === first) {
@@ -270,7 +286,9 @@
       setBackgroundInert(true);
       lightbox.hidden = false;
       showItem(index);
-      closeButton.focus({ preventScroll: true });
+      panel.scrollTop = 0;
+      if (trigger && trigger.matches(':focus-visible')) closeButton.focus({ preventScroll: true });
+      else panel.focus({ preventScroll: true });
     }
 
     function closeLightbox(restoreFocus) {
@@ -295,7 +313,7 @@
       if (cardTokens.get(card) !== token) return;
       imageEl.hidden = true;
       fallbackEl.hidden = false;
-      fallbackEl.setAttribute('aria-label', 'Artwork unavailable. ' + (item.alt || 'No alternative text was provided.'));
+      fallbackEl.setAttribute('aria-label', 'Photo unavailable. ' + (item.alt || 'No alternative text was provided.'));
       if (card.dataset.galleryState !== 'missing') card.dataset.galleryState = 'image-fallback';
     }
 
@@ -315,7 +333,7 @@
       cardTokens.set(card, token);
       imageEl.onload = null;
       imageEl.onerror = null;
-      imageEl.removeAttribute('src');
+
 
       if (index < 0) {
         card.disabled = true;
@@ -339,12 +357,12 @@
       card.removeAttribute('aria-disabled');
       card.setAttribute('aria-haspopup', 'dialog');
       card.dataset.galleryState = 'loading';
-      titleEl.textContent = item.title || 'Untitled artwork';
+      titleEl.textContent = item.title || 'Untitled photo';
       descEl.textContent = item.description || '';
-      if (actionEl) actionEl.textContent = 'Open artwork';
-      if (statusEl) statusEl.textContent = statusEl.getAttribute('data-default-label') || 'Synthetic artwork';
+      if (actionEl) actionEl.textContent = 'View photo';
+      if (statusEl) statusEl.textContent = statusEl.getAttribute('data-default-label') || 'School life';
       imageEl.alt = item.alt || '';
-      imageEl.hidden = true;
+      imageEl.hidden = false;
       fallbackEl.hidden = true;
 
       var source = typeof item.src === 'string' ? item.src.trim() : '';
@@ -368,7 +386,11 @@
         showCardFallback(card, token, item, imageEl, fallbackEl);
       };
       // Load and error events fire for cached assets too; see showItem above.
-      imageEl.src = source;
+      if (imageEl.getAttribute('src') !== source) imageEl.src = source;
+      else if (imageEl.complete) {
+        if (imageEl.naturalWidth) imageEl.onload();
+        else imageEl.onerror();
+      }
     }
 
     function refreshCards() {
@@ -423,6 +445,20 @@
       close: function () { closeLightbox(); },
       isOpen: function () { return isOpen; }
     };
+    var allPhotos = api.getItems();
+    root.querySelectorAll('[data-filter]').forEach(function (filter) {
+      filter.addEventListener('click', function () {
+        root.querySelectorAll('[data-filter]').forEach(function (b) {
+          b.setAttribute('aria-pressed',String(b===filter));
+        });
+        var keys = [];
+        cards.forEach(function(card) {
+          card.hidden=filter.dataset.filter!=='All' && card.dataset.topic!==filter.dataset.filter;
+          if(!card.hidden) keys.push(card.dataset.galleryKey);
+        });
+        items=allPhotos.filter(function(photo){return keys.includes(photo.key)});
+      });
+    });
     root.__caisGallery = api;
     return api;
   }
@@ -430,7 +466,19 @@
   function initAll(options) {
     return Array.prototype.map.call(
       document.querySelectorAll('[data-gallery]'),
-      function (root) { return initGallery(root, options); }
+      function (root) {
+        if (options) return initGallery(root, options);
+        var data = (global.CAIS_GALLERY_DATA || {}).items || [];
+        var photos = Array.from(root.querySelectorAll('[data-gallery-trigger]'), function (card) {
+          var item = data.find(function (photo) { return photo.key === card.dataset.galleryKey; });
+          var img = card.querySelector('[data-gallery-image]');
+          if (item && img && img.getAttribute('src') && img.getAttribute('src').startsWith('/media/library/')) {
+            return Object.assign({},item,{src:img.getAttribute('src'),alt:img.alt});
+          }
+          return item;
+        }).filter(Boolean);
+        return initGallery(root, {items: photos});
+      }
     ).filter(Boolean);
   }
 

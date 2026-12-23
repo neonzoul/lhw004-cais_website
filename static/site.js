@@ -164,7 +164,8 @@ updateNoticeBoard();
 
   // Enter a scene from the dock: the scene heading receives focus once.
   document.querySelectorAll('.dock-card').forEach((card) => {
-    card.addEventListener('click', () => {
+    card.addEventListener('click', (event) => {
+      if (event.detail) return;
       try { sessionStorage.setItem('cais-enter-scene', '1'); } catch (error) { /* ignore */ }
     });
   });
@@ -198,16 +199,25 @@ updateNoticeBoard();
     opener = trigger || null;
     const heading = panel.querySelector('h2');
     const narrow = window.matchMedia('(max-width: 800px)');
-    if (heading) {
-      try { heading.focus({ preventScroll: narrow.matches }); } catch (error) { heading.focus(); }
+    if(!narrow.matches && trigger){
+      const rect=trigger.getBoundingClientRect(),canvas=panel.offsetParent.getBoundingClientRect();
+      const maxTop=Math.min(canvas.bottom,innerHeight)-panel.offsetHeight-12;
+      const minTop=Math.max(canvas.top+12,94);
+      const above=rect.top-12-panel.offsetHeight;
+      const top=above>=minTop?above:rect.bottom+12;
+      panel.style.top=(Math.max(minTop,Math.min(top,maxTop))-canvas.top)+'px';
+      panel.style.left=Math.max(12,Math.min(rect.left+rect.width/2-canvas.left-panel.offsetWidth/2,canvas.width-panel.offsetWidth-12))+'px';
+    } else {
+      panel.style.top=''; panel.style.left='';
     }
+    if(heading) heading.focus({preventScroll:true});
     if (narrow.matches) {
       // The mobile panel sits below the scene photo, so bring it to the top of
       // the viewport beneath the sticky header; the fixed visit bar stays clear
       // because the panel is tall and the page can scroll further.
       const header = document.querySelector('.site-header');
       const offset = (header ? header.getBoundingClientRect().height : 0) + 12;
-      const top = panel.getBoundingClientRect().top + window.pageYOffset - offset;
+      const top = (trigger || panel).getBoundingClientRect().top + window.pageYOffset - offset;
       window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
     }
   }
@@ -252,28 +262,38 @@ updateNoticeBoard();
 
   const gallery = document.querySelector('[data-scene-gallery]');
   if (gallery) {
-    const images = [
-      { src: '/lhw004-cais_website/static/assets/outdoor-friends.jpg', alt: 'Two CAIS children walking hand in hand outdoors', caption: 'Movement and friendship outdoors.' },
-      { src: '/lhw004-cais_website/static/assets/children-outdoors.jpg', alt: 'CAIS children playing together in the school garden', caption: 'Playground and garden time.' },
-      { src: '/lhw004-cais_website/static/assets/sea-learning.jpg', alt: 'CAIS children learning outdoors near the coast in Phuket', caption: 'Learning beyond the classroom.' },
-    ];
-    images.forEach(item => {
-      const slot = item.src.split('/').pop().split('.')[0].replaceAll('-', '_');
-      const override = document.querySelector('[data-slide="'+slot+'"]');
-      if (override) Object.assign(item, {src:override.dataset.src,alt:override.dataset.alt,caption:override.dataset.alt});
-    });
-    let index = 0;
-    enableGalleryGestures(gallery, step => gallery.querySelector(step > 0 ? '[data-gallery-next]' : '[data-gallery-prev]').click());
     const image = gallery.querySelector('[data-gallery-image]');
     const caption = gallery.querySelector('[data-gallery-caption]');
-    const render = () => {
-      const item = images[index];
-      image.src = item.src;
-      image.alt = item.alt;
-      if (caption) caption.textContent = item.caption;
-    };
-    gallery.querySelector('[data-gallery-prev]')?.addEventListener('click', () => { index = (index - 1 + images.length) % images.length; render(); });
-    gallery.querySelector('[data-gallery-next]')?.addEventListener('click', () => { index = (index + 1) % images.length; render(); });
+    const count = gallery.querySelector('.out-count');
+    const base = '/lhw004-cais_website/static/assets/';
+    const images = [
+      [image.getAttribute('src'),image.alt,caption.textContent,'50% 32%'],
+      [base+'edit/out-785154649.webp','A child running between cones while friends wait','Taking turns on the obstacle course.','50% 35%'],
+      [base+'edit/out-788601541.webp','A child crawling through a colourful tunnel','Finding a way through the tunnel.','50% 48%'],
+      [base+'edit/out-784018776.webp','A child examining the ground with a magnifying glass','A closer look at the ground beneath the trees.','50% 51%'],
+      [base+'drive/profile-outdoor-play.webp','Two children playing with bubbles on the lawn','Chasing bubbles across the grass.','50% 45%'],
+      [base+'edit/out-786493008.webp','Two children looking at a discovery in the sand','Sharing a discovery on the beach.','50% 45%'],
+      [base+'sea-learning.jpg','Children standing with adults at the water’s edge','Watching the waves together.','50% 52%']
+    ];
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let index=0,request=0;
+    function show(step){
+      const token=++request;
+      index=(index+step+images.length)%images.length;
+      const [src,alt,text,point]=images[index];
+      const fresh=new Image();
+      fresh.onload=()=>{
+        if(token!==request)return;
+        image.src=src; image.alt=alt;image.style.objectPosition=point;
+        caption.textContent=text;count.textContent=(index+1)+' / '+images.length;
+        if(!reduced.matches)image.animate([{opacity:.55,transform:'translateX('+(step*12)+'px)'},{opacity:1,transform:'none'}],{duration:315,easing:'cubic-bezier(.2,.7,.3,1)'});
+      };
+      fresh.onerror=()=>{if(token===request)caption.textContent='Photo unavailable. Try another photo.'};
+      fresh.src=src;
+    }
+    enableGalleryGestures(gallery,show);
+    gallery.querySelector('[data-gallery-prev]').onclick=()=>show(-1);
+    gallery.querySelector('[data-gallery-next]').onclick=()=>show(1);
   }
 }());
 
@@ -394,9 +414,133 @@ updateNoticeBoard();
       host.appendChild(iframe);
       host.hidden = false;
       if (cover) cover.hidden = true;
-      button.disabled = true;
-      button.textContent = 'Map requested';
+      button.hidden = true;
+      const directions = loader.parentElement.querySelector('.directions-link');
+      if (directions) directions.hidden = false;
+      iframe.focus({preventScroll:true});
       if (placeholder) placeholder.textContent = 'Map requested. If it does not appear, use Get directions below.';
     });
   });
 }());
+
+(() => {
+ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+ const film = document.querySelector('.photo-film video');
+ if (film) {
+   const button = document.querySelector('.film-play');
+   let paused = false;
+   const play = () => film.play().catch(()=>{button.textContent='Play film'});
+   film.addEventListener('play',()=>button.textContent='Pause film');
+   film.addEventListener('pause',()=>button.textContent='Play film');
+   button.onclick=()=>{paused=!film.paused; if(paused) film.pause();else play()};
+   film.muted=true;
+   new IntersectionObserver(([e])=>{
+     if (!e.isIntersecting) film.pause();
+     else if(!paused&&!reduced.matches)play();
+   },{threshold:0.2}).observe(film);
+   reduced.addEventListener('change',()=>{if(reduced.matches)film.pause()});
+ }
+ document.querySelectorAll('.home-gallery--rail,.announcement-grid,.tradition-slides').forEach(rail=>{
+   const cards=Array.from(rail.children);
+   if(cards.length<2)return;
+   const bar=document.createElement('div');
+   const label=rail.classList.contains('school-events')?'event photo':rail.classList.contains('announcement-grid')?'update':rail.classList.contains('tradition-slides')?'tradition photo':'campus photo';
+   const icon=d=>'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+   bar.className='rail-tools';
+   bar.innerHTML='<button type="button" aria-label="Previous '+label+'">'+icon('M15 5l-7 7 7 7')+'</button><span></span><button type="button" aria-label="Next '+label+'">'+icon('M9 5l7 7-7 7')+'</button>';
+   bar.setAttribute('role','group');bar.setAttribute('aria-label','Browse '+label+'s');
+   rail.after(bar);
+   const [back,next]=bar.querySelectorAll('button');
+   // Use actual snap positions. The final card may need less travel.
+   let stops=[],frame=0,target=null,drag=null,block=false;
+   const measure=()=>{
+     const max=rail.scrollWidth-rail.clientWidth;
+     const x=cards[0].getBoundingClientRect().left;
+     stops=[0];
+     for(const card of cards.slice(1)){
+       const pos=Math.min(max,card.getBoundingClientRect().left-x);
+       if(pos-stops.at(-1)>2)stops.push(pos);
+     }
+     bar.hidden=stops.length<2;
+   };
+   const nearest=x=>stops.reduce((best,pos,i)=>Math.abs(pos-x)<Math.abs(stops[best]-x)?i:best,0);
+   const status=bar.querySelector('span');
+   status.setAttribute('aria-live','polite');
+   function update(){
+     const i=target??nearest(rail.scrollLeft);
+     back.disabled=i===0;next.disabled=i===stops.length-1;
+     const text=(i+1)+' / '+stops.length;
+     if(status.textContent!==text)status.textContent=text;
+   }
+   function stop(){
+     cancelAnimationFrame(frame);frame=0;target=null;rail.classList.remove('gliding');
+   }
+   function go(i){
+     stop();target=Math.max(0,Math.min(i,stops.length-1));
+     const from=rail.scrollLeft,to=stops[target],delta=to-from;
+     const duration=reduced.matches?0:Math.min(480,260+Math.abs(delta)*.35);
+     const start=performance.now();
+     rail.classList.add('gliding');update();
+     function tick(now){
+       const t=duration?Math.max(0,Math.min(1,(now-start)/duration)):1;
+       rail.scrollLeft=from+delta*(1-Math.pow(1-t,3));
+       if(t<1)frame=requestAnimationFrame(tick);
+       else{stop();update()}
+     }
+     tick(start);
+   }
+   const move=d=>go((target??nearest(rail.scrollLeft))+d);
+   back.onclick=()=>move(-1);next.onclick=()=>move(1);
+   measure();update();
+   new ResizeObserver(()=>{stop();measure();update()}).observe(rail);
+   rail.addEventListener('scroll',update,{passive:true});
+   rail.addEventListener('wheel',()=>{if(frame)stop()},{passive:true});
+   rail.tabIndex=0;
+   rail.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}});
+   rail.addEventListener('dragstart',e=>e.preventDefault());
+   rail.addEventListener('pointerdown',e=>{
+     block=false;if(frame)stop();if(e.pointerType!=='mouse'||e.button!==0)return;
+     drag={x:e.clientX,left:rail.scrollLeft};
+   });
+   rail.addEventListener('pointermove',e=>{
+     if(!drag||!(e.buttons&1))return;
+     const dx=drag.x-e.clientX;
+     if(!block&&Math.abs(dx)<6)return;
+     if(!block){rail.setPointerCapture(e.pointerId);rail.classList.add('dragging');block=true}
+     rail.scrollLeft=drag.left+dx;
+   });
+   function end(e){
+     if(!drag)return;
+     if(block){
+       const dx=drag.x-e.clientX,origin=nearest(drag.left);
+       const destination=Math.abs(dx)<25?origin:dx>0?Math.max(origin+1,nearest(rail.scrollLeft)):Math.min(origin-1,nearest(rail.scrollLeft));
+       rail.classList.add('gliding');rail.classList.remove('dragging');go(destination);
+     }drag=null;
+   }
+   window.addEventListener('pointerup',end);
+   rail.addEventListener('pointercancel',()=>{drag=null;rail.classList.remove('dragging')});
+   rail.addEventListener('click',e=>{if(block&&e.detail){e.preventDefault();e.stopImmediatePropagation();block=false}},true);
+ });
+})();
+
+// Keep classroom details adjacent to their controls on compact screens.
+(() => {
+  const canvas=document.querySelector('.scene-canvas');
+  const actions=document.querySelector('.scene-inline-actions');
+  if(canvas && actions){
+    const panels=Array.from(canvas.querySelectorAll('.create-panel'));
+    const narrow=matchMedia('(max-width:800px)');
+    const place=()=>{
+      for (const panel of panels) {
+        panel.hidden=true;panel.style.top='';panel.style.left='';
+        (narrow.matches?actions.parentNode:canvas).append(panel);
+      }
+      document.querySelectorAll('[data-panel-trigger]').forEach(b=>b.setAttribute('aria-expanded','false'));
+    };
+    narrow.addEventListener('change',place);place();
+  }
+  document.querySelectorAll('a[href$="#visit"]').forEach(a=>a.addEventListener('click',()=>{
+    const input=document.querySelector('input[name="topic"][value="School visit"]');
+    if(input){input.checked=true;input.dispatchEvent(new Event('change'))}
+  }));
+})();

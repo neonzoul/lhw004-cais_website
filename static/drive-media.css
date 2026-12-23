@@ -1,0 +1,100 @@
+/* Editorial photos sourced from the school’s shared Drive. */
+.drive-figure,
+.drive-event-photo {
+  min-width: 0;
+  margin: 1rem 0;
+}
+
+.drive-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin: 1rem 0 1.5rem;
+}
+
+.drive-figure-grid .drive-figure {
+  margin: 0;
+}
+
+.drive-figure img,
+.drive-event-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+}
+
+.drive-figure-grid:not(.drive-campus) .drive-figure img {
+  max-height: 27rem;
+  object-fit: contain;
+  background: var(--sky, #eef5f7);
+}
+
+.drive-figure figcaption,
+.drive-event-photo figcaption {
+  margin: .55rem 0 0;
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.drive-figure figcaption {
+  color: var(--muted);
+}
+
+.drive-portrait {
+  max-width: 23rem;
+}
+
+.drive-event-photo {
+  margin: .25rem 0;
+}
+
+.drive-event-photo:not(.drive-event-poster) img {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.drive-event-poster a {
+  display: block;
+  border-radius: 1rem;
+}
+
+.drive-event-poster img {
+  object-fit: contain;
+}
+
+.drive-event-poster a:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.day-figure img[src*="/assets/drive/"] {
+  object-fit: contain;
+  background: var(--navy-deep);
+}
+
+@media (max-width: 650px) {
+  .drive-figure-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Preserve faces and activity in the new editorial page heroes. */
+.page-hero-image:has(> img[src*="/assets/drive/"]) {
+  border-radius: 1.5rem;
+  transform: none;
+}
+
+.page-hero-image > img[src*="/assets/drive/"],
+.experience-card > img[src*="/assets/drive/"] {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.experience-card > img[src*="/assets/drive/"] {
+  align-self: center;
+}
