@@ -55,6 +55,27 @@
       src: '/lhw004-cais_website/static/assets/welcome-team.jpg',
       alt: 'CAIS team members welcoming families at the entrance',
       description: 'Welcome — people and environment shape a family’s first impression of care and readiness.'
+    },
+    {
+      key: 'classroom_table',
+      title: 'Classroom',
+      src: '/lhw004-cais_website/static/assets/classroom-table.jpg',
+      alt: 'A round table and open shelves in a CAIS classroom',
+      description: 'Open shelves and a round table for learning together.'
+    },
+    {
+      key: 'campus_garden',
+      title: 'Garden',
+      src: '/lhw004-cais_website/static/assets/campus-garden.jpg',
+      alt: 'A garden lawn and wooden playhouse at CAIS',
+      description: 'A lawn, trees and a wooden playhouse.'
+    },
+    {
+      key: 'hero_playground',
+      title: 'Playground',
+      src: '/lhw004-cais_website/static/assets/hero-playground.jpg',
+      alt: 'Wooden play structures and swings on the CAIS school lawn',
+      description: 'Climbing frames, swings and log beams.'
     }
   ].map(function (item) {
     return Object.freeze(item);
